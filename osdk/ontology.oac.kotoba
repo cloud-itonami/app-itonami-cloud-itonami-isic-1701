@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-1701
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.pulppaperplantoperations.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-1701")
+  (:iri-base "https://itonami.cloud/ns/pulp-paper-plant-operations#")
+
+  (class :pulp-paper-plant-operations/ProductionBatch
+    (:extends [:kotoba/Resource])
+    (:implements [:pulp-paper-plant-operations/DomainGovernedArtifact])
+    (:primary-key :pulp-paper-plant-operations/entityId)
+    (:required [:pulp-paper-plant-operations/entityId :pulp-paper-plant-operations/batchCode :pulp-paper-plant-operations/productGrade :pulp-paper-plant-operations/volumeCubicMeters :pulp-paper-plant-operations/isoBrightness :pulp-paper-plant-operations/loggedAt :pulp-paper-plant-operations/isApproved])
+    (:invariant "A ProductionBatch must have a non-empty productGrade and isoBrightness >= 0 before it can be linked to a ShipmentOrder.")
+    (:meaning "governed-artifact"))
+
+  (class :pulp-paper-plant-operations/EquipmentAsset
+    (:extends [:kotoba/Resource])
+    (:implements [:pulp-paper-plant-operations/DomainGovernedArtifact])
+    (:primary-key :pulp-paper-plant-operations/entityId)
+    (:required [:pulp-paper-plant-operations/entityId :pulp-paper-plant-operations/assetTag :pulp-paper-plant-operations/equipmentType :pulp-paper-plant-operations/installDate :pulp-paper-plant-operations/operationalStatus :pulp-paper-plant-operations/lastInspectedAt])
+    (:invariant "An EquipmentAsset must have a valid equipmentType from the set {digester, paper-machine, effluent-treatment-plant} and operationalStatus mus")
+    (:meaning "governed-artifact"))
+
+  (class :pulp-paper-plant-operations/MaintenanceSchedule
+    (:extends [:kotoba/Resource])
+    (:implements [:pulp-paper-plant-operations/DomainGovernedArtifact])
+    (:primary-key :pulp-paper-plant-operations/entityId)
+    (:required [:pulp-paper-plant-operations/entityId :pulp-paper-plant-operations/scheduledDate :pulp-paper-plant-operations/maintenanceType :pulp-paper-plant-operations/estimatedDurationHours :pulp-paper-plant-operations/isConfirmed :pulp-paper-plant-operations/proposedBy])
+    (:invariant "A MaintenanceSchedule must have a scheduledDate in the future relative to recordedAt and estimatedDurationHours > 0.")
+    (:meaning "governed-artifact"))
+
+  (class :pulp-paper-plant-operations/SafetyConcern
+    (:extends [:kotoba/Resource])
+    (:implements [:pulp-paper-plant-operations/DomainGovernedArtifact])
+    (:primary-key :pulp-paper-plant-operations/entityId)
+    (:required [:pulp-paper-plant-operations/entityId :pulp-paper-plant-operations/concernCategory :pulp-paper-plant-operations/severityLevel :pulp-paper-plant-operations/description :pulp-paper-plant-operations/flaggedAt :pulp-paper-plant-operations/isResolved])
+    (:invariant "A SafetyConcern must have severityLevel between 1 and 5 inclusive and concernCategory from the set {chemical-hazard, effluent-discharge, equ")
+    (:meaning "governed-artifact"))
+
+  (class :pulp-paper-plant-operations/ShipmentOrder
+    (:extends [:kotoba/Resource])
+    (:implements [:pulp-paper-plant-operations/DomainGovernedArtifact])
+    (:primary-key :pulp-paper-plant-operations/entityId)
+    (:required [:pulp-paper-plant-operations/entityId :pulp-paper-plant-operations/shipmentReference :pulp-paper-plant-operations/destinationRegion :pulp-paper-plant-operations/totalWeightTons :pulp-paper-plant-operations/dispatchDate :pulp-paper-plant-operations/isDispatched])
+    (:invariant "A ShipmentOrder must have totalWeightTons > 0 and destinationRegion non-empty before dispatchDate can be set.")
+    (:meaning "governed-artifact"))
+
+  (class :pulp-paper-plant-operations/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:pulp-paper-plant-operations/DomainGovernedArtifact])
+    (:primary-key :pulp-paper-plant-operations/entityId)
+    (:required [:pulp-paper-plant-operations/entityId :pulp-paper-plant-operations/actionType :pulp-paper-plant-operations/actorId :pulp-paper-plant-operations/recordedAt :pulp-paper-plant-operations/proposalText :pulp-paper-plant-operations/isImmutable])
+    (:invariant "An AuditLedgerEntry must have isImmutable = true once recordedAt is set; no subsequent mutation is permitted.")
+    (:meaning "governed-artifact"))
+
+  (relation :pulp-paper-plant-operations/batchProducedOnEquipment
+    (:from :pulp-paper-plant-operations/ProductionBatch)
+    (:to :pulp-paper-plant-operations/EquipmentAsset)
+    (:foreign-key :pulp-paper-plant-operations/entityId))
+
+  (relation :pulp-paper-plant-operations/maintenanceForEquipment
+    (:from :pulp-paper-plant-operations/MaintenanceSchedule)
+    (:to :pulp-paper-plant-operations/EquipmentAsset)
+    (:foreign-key :pulp-paper-plant-operations/entityId))
+
+  (relation :pulp-paper-plant-operations/safetyConcernOnEquipment
+    (:from :pulp-paper-plant-operations/SafetyConcern)
+    (:to :pulp-paper-plant-operations/EquipmentAsset)
+    (:foreign-key :pulp-paper-plant-operations/entityId))
+
+  (relation :pulp-paper-plant-operations/shipmentContainsBatch
+    (:from :pulp-paper-plant-operations/ShipmentOrder)
+    (:to :pulp-paper-plant-operations/ProductionBatch)
+    (:foreign-key :pulp-paper-plant-operations/entityId))
+
+  (relation :pulp-paper-plant-operations/auditEntryForConcern
+    (:from :pulp-paper-plant-operations/AuditLedgerEntry)
+    (:to :pulp-paper-plant-operations/SafetyConcern)
+    (:foreign-key :pulp-paper-plant-operations/entityId))
+
+  (action :pulp-paper-plant-operations/log-production-batch
+    (:target :pulp-paper-plant-operations/ProductionBatch)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Log a new pulp/paper/paperboard production batch with grade, volume, and ISO-brightness data."))
+
+  (action :pulp-paper-plant-operations/schedule-maintenance
+    (:target :pulp-paper-plant-operations/MaintenanceSchedule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Propose a maintenance schedule for a mill equipment asset including type, date, and estimated duration."))
+
+  (action :pulp-paper-plant-operations/flag-safety-concern
+    (:target :pulp-paper-plant-operations/SafetyConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Surface a chemical-hazard, effluent-discharge, or equipment safety concern for operator review."))
+
+  (action :pulp-paper-plant-operations/coordinate-shipment
+    (:target :pulp-paper-plant-operations/ShipmentOrder)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create or update an outbound shipment coordination record linking production batches to a destination."))
+
+  (action :pulp-paper-plant-operations/record-audit-entry
+    (:target :pulp-paper-plant-operations/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append an immutable audit ledger entry capturing a governance decision or operational proposal."))
+
+)
